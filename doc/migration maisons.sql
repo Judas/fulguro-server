@@ -167,8 +167,8 @@ CREATE OR REPLACE ALGORITHM = UNDEFINED SQL SECURITY DEFINER VIEW `house_games` 
 -- ---------------------------------------------------------------------------------------------------------------
 
 INSERT INTO `houses` (`id`, `slug`, `name`, `tagline`, `color`, `description`) VALUES
-  (1, 'FILS_DU_FROID', 'Fils du Froid', 'Le meilleur coup est celui qui brise.', '#740001',
-   'Nés sous les vents du nord, les membres des Fils du Froid embrassent le feu du combat. Chaque pierre posée est une déclaration de guerre. Pour eux, le plateau est un champ de bataille, et la victoire ne s’offre qu’aux plus audacieux. Aucun territoire n’est défendu s’il peut être conquis. Leur style est impétueux, leur esprit, indomptable.'),
+  (1, 'HORDE_DU_FROID', 'Horde du Froid', 'Le meilleur coup est celui qui brise.', '#740001',
+   'Nés sous les vents du nord, les membres de la Horde du Froid embrassent le feu du combat. Chaque pierre posée est une déclaration de guerre. Pour eux, le plateau est un champ de bataille, et la victoire ne s’offre qu’aux plus audacieux. Aucun territoire n’est défendu s’il peut être conquis. Leur style est impétueux, leur esprit, indomptable.'),
   (2, 'NEXUS_ALPHA', 'Nexus Alpha', 'Chaque coup est une équation.', '#0E1A40',
    'Nexus Alpha analyse, anticipe, optimise. Ici, l’intuition est assistée par la froideur mathématique. Chaque partie est une simulation, chaque mouvement calculé pour tendre vers l’efficacité maximale. Ils cherchent la ligne idéale dans le chaos apparent, convaincus que la vérité du Go réside dans la logique pure et la maîtrise des séquences.'),
   (3, 'SABRE_SILENCIEUX', 'Sabre Silencieux', 'Un coup, un destin !', '#1A472A',

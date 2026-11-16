@@ -403,7 +403,7 @@ INSERT INTO `gold_tiers` (`rank`, `name`, `min`, `max`) VALUES
 -- paragraphs are NOT duplicated here on purpose: `migration maisons.sql` is the single authority for that text,
 -- and a second copy would drift the first time someone rewrites a paragraph.
 --
---   1  FILS_DU_FROID       Fils du Froid
+--   1  HORDE_DU_FROID       Horde du Froid
 --   2  NEXUS_ALPHA         Nexus Alpha
 --   3  SABRE_SILENCIEUX    Sabre Silencieux
 --   4  LUNAIRES_AETHER     Lunaires d’Æther

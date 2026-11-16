@@ -197,7 +197,7 @@ Quatre `INSERT` reprenant mot pour mot `assets/maisons.md` :
 
 | id | slug | name | tagline | color |
 |---|---|---|---|---|
-| 1 | `FILS_DU_FROID` | Fils du Froid | Le meilleur coup est celui qui brise. | `#740001` |
+| 1 | `HORDE_DU_FROID` | Horde du Froid | Le meilleur coup est celui qui brise. | `#740001` |
 | 2 | `NEXUS_ALPHA` | Nexus Alpha | Chaque coup est une équation. | `#0E1A40` |
 | 3 | `SABRE_SILENCIEUX` | Sabre Silencieux | Un coup, un destin ! | `#1A472A` |
 | 4 | `LUNAIRES_AETHER` | Lunaires d'Æther | Pourquoi jouer comme hier ? | `#B85209` |
@@ -639,7 +639,7 @@ endroit, mais en silence.
 2. *Ouverture* — override sur `SEASON` : le `STAY` garde sa maison, le `CHANGE` est redessiné hors de la sienne
    avec `joined` restampé, le `LEAVE` disparaît, le membre sans intention n'est pas touché, tous les
    `pending_action` retombent à `NULL`, et `opened` est écrit.
-3. *Clôture* — override retiré, donc `VACATION` : `Closing season 2025-2026: FILS_DU_FROID 11,
+3. *Clôture* — override retiré, donc `VACATION` : `Closing season 2025-2026: HORDE_DU_FROID 11,
    SABRE_SILENCIEUX 5, LUNAIRES_AETHER 0, NEXUS_ALPHA 0`, puis `closed` écrit. L'ordre est bien celui de
    `ranked()`, et surtout `SABRE_SILENCIEUX` affiche 5 points avec zéro membre : les points du joueur parti sont
    restés à la maison, ce qui vérifie la décision au passage. ⚠ Ce relevé date d'avant le passage au départage
@@ -714,14 +714,14 @@ temporairement le corps des messages, instrumentation retirée depuis — le ren
 regarder de visu, c'est la seule chose que le serveur ne peut pas contrôler lui-même.
 
 1. *Ouverture* — l'arrivée d'un `CHANGE` et le classement quotidien partent tous les deux. Ordre affiché :
-   `Fils du Froid 12 (2 membres)`, `Nexus Alpha 7 (0 membre)`, `Sabre Silencieux 0 (0 membre)`,
+   `Horde du Froid 12 (2 membres)`, `Nexus Alpha 7 (0 membre)`, `Sabre Silencieux 0 (0 membre)`,
    `Lunaires d'Æther 0 (1 membre)` — les deux maisons à 0 sont bien départagées par l'effectif. Singuliers et
    pluriels corrects (`0 point`, `1 membre`, `2 membres`), et `Nexus Alpha` garde ses 7 points avec 0 membre.
 2. *Garde-fou* — redémarrage, nouveau tick le même jour : **aucun** classement renvoyé. Puis
    `POST /gold/api/house/join` sur un compte libre : une ligne `joinHouse`, une annonce d'arrivée, et un second
    POST identique répond 409. Ce passage vérifie au réel `addMember`, son 409 et `GoldDatabaseAccessor.player`,
    que l'étape 7 avait laissés non vérifiés.
-3. *Clôture* — `Les **Fils du Froid** remportent la saison 2025-2026 !`, le classement final des 4 et le meilleur
+3. *Clôture* — `La maison **Horde du Froid** remporte la saison 2025-2026 !`, le classement final des 4 et le meilleur
    membre de chacune, puis `closed` écrit.
 
 Deux corrections trouvées à l'écriture des messages, pas à la relecture : la ligne du meilleur membre était
