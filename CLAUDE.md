@@ -12,8 +12,9 @@ It used to aggregate four more sources — the FOX and IGS servers and the FFG a
 in 8.8 (`doc/migration remove servers - *.sql`). Nothing of them is left; don't reintroduce a platform-shaped
 abstraction on their account.
 
-There are no tests in the repo (`src/test` does not exist anywhere), no linter config, and no CI. Verification means
-compiling and running.
+The only tests are the route tests in `modules/api/src/test` (`./gradlew :modules:api:test`, also run by
+`./gradlew build`): each builds an `Api` with fake services and drives it over HTTP, no database. There is no linter
+config and no CI. Anything past the routes is verified by compiling and running.
 
 ## Commands
 
@@ -198,6 +199,13 @@ not open every connection at once.
    therefore drift from `house_members`. Two things have to hold on the guild or every grant fails the same way: the bot
    needs **Manage Roles**, and its own role has to sit **above** the four house roles — `DiscordBot` checks the second
    up front (`canInteract`) and names it in the log, since it is the one nobody guesses.
+
+   An administrator can also give or take points by hand, `POST /gold/api/admin/house/points` (step 12 of
+   `doc/plan-maisons.md`). Those go in `house_adjustments`, signed, with a reason and the administrator, and *not* in
+   `house_points`: the register stays one row per (game, player). `houseTotals` and `rankedMembers` add them on top,
+   so every total and ranking counts them and exposes them as an eighth column, `adjustment`, already inside `total`.
+   ⚠ Totals can therefore be **negative** — don't reintroduce a `-1` or `0` sentinel for "no score". Like the
+   register, adjustments survive a player leaving and only `/admin/purge` removes them.
 5. The **league** (`doc/plan-ligue.md`) is a season-long ladder on top of the houses: 16 fortnightly sessions,
    1 September to 31 May, one match per player per session against someone from another house. `LeagueSessionService`
    ticks every 10 minutes and does everything in one pass — draws a session in the 7am-9am window, creates the challenge
@@ -235,7 +243,10 @@ not open every connection at once.
    on the production server. The league routes are the same story, assembled by `api/league/LeagueApiComposer`, and the league
    adds **no view at all**. ⚠ One rule there is not stylistic: `black_invite` / `white_invite` never leave
    the API, on any route, not even on the profile of the player they belong to — no route here is authenticated, so a
-   published player link would let anyone play anyone's match. Only `spectator_link` is public. The other exception is
+   published player link would let anyone play anyone's match. Only `spectator_link` is public. `GET /gold/api/games/live`
+   reads no table either: `OgsRealTimeService` keeps its last `gamelist/query` answer in `OgsLiveGames`, before the
+   both-members filter. `ogs_games` would lag by a full REST walk (members × 15s), both for games against outsiders,
+   which only the poll writes, and for ends the WebSocket missed. It answers 503 once that list is over 60s old. The other exception is
    `GET /gold/api/health`, which reports the background services:
    200 when they are all healthy, 503 otherwise, so a monitor can watch the status code alone. Every service
    registers itself in `ServiceRegistry` from `PeriodicFlowService.start()`, and each reports whether it is still

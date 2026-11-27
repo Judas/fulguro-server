@@ -27,6 +27,8 @@ object ApiModule {
 
                 // Games
                 get("/gold/api/games", api::getRecentGames)
+                // OGS games in progress with at least one member, from the WebSocket's live list. 503 when it is stale.
+                get("/gold/api/games/live", api::getLiveGames)
                 get("/gold/api/game/{id}", api::getGame)
 
                 // Gold tiers
@@ -61,6 +63,8 @@ object ApiModule {
                 // League administration: take a player out, rule on a match. Renown only, never house points.
                 post("/gold/api/admin/league/remove", api::removeLeagueMember)
                 post("/gold/api/admin/league/adjudicate", api::adjudicateLeagueMatch)
+                // House points by hand: a signed bonus or penalty with a reason, announced on Discord.
+                post("/gold/api/admin/house/points", api::adjustHousePoints)
 
                 // Accounts
                 get("/gold/api/accounts", api::getAccounts)

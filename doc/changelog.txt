@@ -3,6 +3,40 @@ Notes de version de FulguroGo Server.
 l'historique des versions antérieures est dans les messages de commit.
 
 
+Non publié — Les Fils du Froid deviennent la Horde du Froid
+------------------------------------------------------------
+
+Pour les joueurs
+- La maison 1 s'appelle désormais la Horde du Froid. Membres, points et classements ne bougent pas.
+
+Pour l'exploitation
+- Le slug devient `HORDE_DU_FROID`. Appliquer `doc/migration renommage horde du froid.sql`, redémarrer le jar
+  construit avec les clés `house.role.horde_du_froid` et `house.emoji.horde_du_froid`, et publier le site, dans la
+  même fenêtre : chacun des trois sans les deux autres casse le blason ou l'adhésion à cette maison.
+- Sur Discord, renommer le rôle et l'emoji (`Horde_du_Froid_emoji`) dans les deux serveurs.
+
+
+9.11 — Points de maison attribués par un administrateur
+---------------------------------------------------------
+
+Pour les joueurs
+- Un administrateur peut donner ou retirer des points de maison à un joueur, avec une raison : un événement, un
+  tournoi, une pénalité. Chaque attribution est annoncée sur Discord avec sa raison.
+- Ces points comptent dans le total du joueur et de sa maison, et restent à la maison s'il la quitte. Un total peut
+  désormais être négatif.
+- Hors saison (juin à août), rien ne peut être attribué : la saison est close et son résultat déjà annoncé.
+
+Pour le site
+- POST /gold/api/admin/house/points {discordId, points, reason}, réservée aux administrateurs (en-tête X-Gold-Id).
+  `points` est un entier signé, non nul, entre -100 et 100 ; `reason` est obligatoire, 200 caractères au plus.
+  Réponses : 200 {discordId, house, season, points, reason, total}, 400, 404 (joueur sans maison), 409 (hors saison).
+- Les points de maison (`points` du profil, des membres et du leader) ont une colonne `adjustment`, déjà comprise dans
+  `total` : à afficher, jamais à additionner.
+
+Pour l'exploitation
+- Appliquer `doc/migration ajustements maisons.sql` avant le déploiement : une nouvelle table `house_adjustments`.
+
+
 9.10 — Arbitrage de la ligue
 ----------------------------
 

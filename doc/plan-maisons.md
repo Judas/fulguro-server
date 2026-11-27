@@ -197,7 +197,7 @@ Quatre `INSERT` reprenant mot pour mot `assets/maisons.md` :
 
 | id | slug | name | tagline | color |
 |---|---|---|---|---|
-| 1 | `FILS_DU_FROID` | Fils du Froid | Le meilleur coup est celui qui brise. | `#740001` |
+| 1 | `HORDE_DU_FROID` | Horde du Froid | Le meilleur coup est celui qui brise. | `#740001` |
 | 2 | `NEXUS_ALPHA` | Nexus Alpha | Chaque coup est une équation. | `#0E1A40` |
 | 3 | `SABRE_SILENCIEUX` | Sabre Silencieux | Un coup, un destin ! | `#1A472A` |
 | 4 | `LUNAIRES_AETHER` | Lunaires d'Æther | Pourquoi jouer comme hier ? | `#B85209` |
@@ -639,7 +639,7 @@ endroit, mais en silence.
 2. *Ouverture* — override sur `SEASON` : le `STAY` garde sa maison, le `CHANGE` est redessiné hors de la sienne
    avec `joined` restampé, le `LEAVE` disparaît, le membre sans intention n'est pas touché, tous les
    `pending_action` retombent à `NULL`, et `opened` est écrit.
-3. *Clôture* — override retiré, donc `VACATION` : `Closing season 2025-2026: FILS_DU_FROID 11,
+3. *Clôture* — override retiré, donc `VACATION` : `Closing season 2025-2026: HORDE_DU_FROID 11,
    SABRE_SILENCIEUX 5, LUNAIRES_AETHER 0, NEXUS_ALPHA 0`, puis `closed` écrit. L'ordre est bien celui de
    `ranked()`, et surtout `SABRE_SILENCIEUX` affiche 5 points avec zéro membre : les points du joueur parti sont
    restés à la maison, ce qui vérifie la décision au passage. ⚠ Ce relevé date d'avant le passage au départage
@@ -714,14 +714,14 @@ temporairement le corps des messages, instrumentation retirée depuis — le ren
 regarder de visu, c'est la seule chose que le serveur ne peut pas contrôler lui-même.
 
 1. *Ouverture* — l'arrivée d'un `CHANGE` et le classement quotidien partent tous les deux. Ordre affiché :
-   `Fils du Froid 12 (2 membres)`, `Nexus Alpha 7 (0 membre)`, `Sabre Silencieux 0 (0 membre)`,
+   `Horde du Froid 12 (2 membres)`, `Nexus Alpha 7 (0 membre)`, `Sabre Silencieux 0 (0 membre)`,
    `Lunaires d'Æther 0 (1 membre)` — les deux maisons à 0 sont bien départagées par l'effectif. Singuliers et
    pluriels corrects (`0 point`, `1 membre`, `2 membres`), et `Nexus Alpha` garde ses 7 points avec 0 membre.
 2. *Garde-fou* — redémarrage, nouveau tick le même jour : **aucun** classement renvoyé. Puis
    `POST /gold/api/house/join` sur un compte libre : une ligne `joinHouse`, une annonce d'arrivée, et un second
    POST identique répond 409. Ce passage vérifie au réel `addMember`, son 409 et `GoldDatabaseAccessor.player`,
    que l'étape 7 avait laissés non vérifiés.
-3. *Clôture* — `Les **Fils du Froid** remportent la saison 2025-2026 !`, le classement final des 4 et le meilleur
+3. *Clôture* — `La maison **Horde du Froid** remporte la saison 2025-2026 !`, le classement final des 4 et le meilleur
    membre de chacune, puis `closed` écrit.
 
 Deux corrections trouvées à l'écriture des messages, pas à la relecture : la ligne du meilleur membre était
@@ -781,6 +781,43 @@ remplaçant arrive bientôt » à propos de la disparition de l'Exam Hunter, pro
 
 **Vérification** : faite. `./gradlew build` passe, `./gradlew :app:run` démarre, et `/gold/api/health` répond 200
 avec les dix services sains, `HousePointsService` et `HouseSeasonService` compris.
+
+## Étape 12 — Ajustements administrateur
+
+Dépend de : étapes 6, 7 et 10.
+
+Un administrateur donne ou retire des points de maison à un joueur, pour ce que le scanner ne voit pas : un
+événement, un tournoi, une pénalité. Même porte que les autres routes d'administration (`asAdmin`, rôles de
+`gold.admin.role.ids`).
+
+**Route** — `POST /gold/api/admin/house/points {discordId, points, reason}`.
+
+| Réponse | Quand |
+|---|---|
+| 200 `{discordId, house, season, points, reason, total}` | enregistré ; `total` est le nouveau total du joueur, relu dans le classement |
+| 400 | `discordId` vide, `points` absent, nul, non entier ou hors de [-100, 100], `reason` vide ou plus de 200 caractères |
+| 404 | le joueur n'est dans aucune maison |
+| 409 | vacances (`HouseSeason.period()`) : la saison est close et son récapitulatif déjà publié |
+
+**Table** — `house_adjustments`, une ligne par attribution, signée, avec la raison et l'administrateur. Pas une
+ligne synthétique de `house_points` : le registre est une ligne par (partie, joueur), à total positif, et n'a nulle
+part où garder ni la raison ni l'auteur. `house_id` et `season` sont figés à l'écriture, comme dans le registre.
+Voir `doc/migration ajustements maisons.sql`.
+
+**Effets** — `houseTotals` et `rankedMembers` ajoutent les ajustements de la saison au registre ; toutes les lectures
+passent par ces deux fonctions, donc classement, profil, page de maison, classement quotidien et récapitulatif de fin
+de saison les comptent. Le détail sort dans une huitième colonne, `adjustment`, déjà comprise dans `total`.
+`HouseNotifier.notifyAdjustment` annonce chaque attribution avec sa raison, sans nommer l'administrateur ;
+l'annonce est au mieux, après l'écriture, et son échec n'annule rien.
+
+⚠ **Un total peut être négatif**, pour un joueur comme pour une maison. Deux endroits supposaient le contraire et
+ont été corrigés : `withRanks` partait d'un total sentinelle de -1 (un leader à -1 aurait eu le rang 0), et le
+récapitulatif annonçait « aucune maison n'a marqué » sur un meilleur total de 0, ce qui devient faux quand une
+maison à 0 en devance une à -3.
+
+⚠ **Un ajustement reste à la maison** quand le joueur la quitte, comme ses points de parties : `CleanService` n'y
+touche pas. Seule `/admin/purge` le supprime. Une erreur se corrige donc par un ajustement inverse, pas par une
+suppression : il n'y a pas de route pour en retirer un.
 
 ---
 
