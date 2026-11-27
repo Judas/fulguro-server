@@ -3,6 +3,23 @@ Notes de version de FulguroGo Server.
 l'historique des versions antérieures est dans les messages de commit.
 
 
+Non publié — Toutes les parties sur le profil, et FOX hors de la validation FGC
+----------------------------------------------------------------------------------
+
+Pour les joueurs
+- Le profil liste toutes les parties récentes, plus seulement celles entre membres : l'adversaire hors communauté
+  apparaît avec son nom et son rang sur son serveur. Chaque partie dit si elle est GOLD, si elle compte pour la
+  validation FGC, combien de points de maison elle a rapportés, et la maison de l'adversaire.
+- Les parties jouées sur FOX ne comptent plus pour la validation FGC, conformément à la règle affichée sur le site
+  (« Jouée sur OGS ou KGS »). Elles rapportent toujours des points de maison.
+
+Pour l'exploitation
+- `GET /gold/api/player/{id}` gagne `recentGames`. `games` reste en place tant que le site déployé le lit : publier
+  le serveur avant le site.
+- Appliquer `doc/migration retrait fox validation fgc.sql` sur fg_prod, à n'importe quel moment du déploiement. Les
+  compteurs FGC se recalculent joueur par joueur, toutes les 15 secondes.
+
+
 Non publié — Les Fils du Froid deviennent la Horde du Froid
 ------------------------------------------------------------
 

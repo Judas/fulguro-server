@@ -493,8 +493,9 @@ CREATE OR REPLACE ALGORITHM = UNDEFINED SQL SECURITY DEFINER VIEW `api_games` AS
   INNER JOIN `gold_tiers` AS `white_tier` ON `white_gold`.`tier_rank` = `white_tier`.`rank`
   WHERE `game`.`result` != 'unfinished';
 
--- Games that count towards FGC validity: 19x19, no handicap, standard komi, finished, within 30 days. LEFT JOINs
--- here, unlike api_games, because a game against an unknown opponent still counts as a game played.
+-- Games that count towards FGC validity: OGS or KGS, 19x19, no handicap, standard komi, finished, within 30 days.
+-- LEFT JOINs here, unlike api_games, because a game against an unknown opponent still counts as a game played. No FOX
+-- branch, unlike house_games: see `migration retrait fox validation fgc.sql`.
 CREATE OR REPLACE ALGORITHM = UNDEFINED SQL SECURITY DEFINER VIEW `fgc_validity_games` AS
   SELECT `game`.`gold_id`,
   `black`.`discord_id` AS `black_discord_id`, `white`.`discord_id` AS `white_discord_id`,
@@ -514,18 +515,6 @@ CREATE OR REPLACE ALGORITHM = UNDEFINED SQL SECURITY DEFINER VIEW `fgc_validity_
   FROM `kgs_games` AS `game`
   LEFT JOIN `kgs_user_info` AS `black` ON `game`.`black_id` = `black`.`kgs_id`
   LEFT JOIN `kgs_user_info` AS `white` ON `game`.`white_id` = `white`.`kgs_id`
-  WHERE DATEDIFF(NOW(), `game`.`date`) <= 30
-    AND `game`.`size` = 19
-    AND `game`.`handicap` = 0
-    AND `game`.`result` != 'unfinished'
-    AND `game`.`komi` > 6 AND `game`.`komi` < 9
-  UNION
-  SELECT `game`.`gold_id`,
-  `black`.`discord_id` AS `black_discord_id`, `white`.`discord_id` AS `white_discord_id`,
-  1 AS `ranked`
-  FROM `fox_games` AS `game`
-  LEFT JOIN `fox_user_info` AS `black` ON `game`.`black_id` = `black`.`fox_id`
-  LEFT JOIN `fox_user_info` AS `white` ON `game`.`white_id` = `white`.`fox_id`
   WHERE DATEDIFF(NOW(), `game`.`date`) <= 30
     AND `game`.`size` = 19
     AND `game`.`handicap` = 0

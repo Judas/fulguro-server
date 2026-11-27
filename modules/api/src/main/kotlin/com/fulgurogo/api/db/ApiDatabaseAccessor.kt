@@ -1,6 +1,7 @@
 package com.fulgurogo.api.db
 
 import com.fulgurogo.api.db.model.*
+import com.fulgurogo.common.config.Config
 import com.fulgurogo.common.db.DatabaseAccessor
 import com.fulgurogo.common.db.query
 import com.fulgurogo.common.utilities.DATE_ZONE
@@ -51,6 +52,75 @@ object ApiDatabaseAccessor {
             .addParameter("discordId", discordId)
             .executeAndFetch(ApiDbGame::class.java)
             ?.map { it.toApiGame() }
+            ?: listOf()
+    }
+
+    /**
+     * Every finished game the server stores for [discordId], GOLD or not, the most recent first.
+     *
+     * Not `api_games`: that view INNER JOINs both sides to a rated member, so a game against an outsider never reaches
+     * it, and it leaves FOX out. This is the same three-platform union as `house_games` and `fgc_validity_games`, LEFT
+     * JOINed so an unknown opponent comes back with null Discord fields and only the name and rank the game row holds.
+     * KGS has no separate name column: its id is the username.
+     *
+     * The FGC flag joins the view rather than repeating its filters, so the profile cannot disagree with the counters.
+     * No LIMIT: `CleanService` keeps 32 days of games, which is the bound.
+     *
+     * [ogsWebsiteUrl] builds the `link` of an OGS game; a parameter so the mapping stays testable without a config file.
+     */
+    fun apiPlayerGamesFor(
+        discordId: String,
+        ogsWebsiteUrl: String = Config.get("ogs.website.url")
+    ): List<ApiPlayerGame> = DatabaseAccessor.withDao { connection ->
+        val query = """
+            SELECT g.*,
+              bd.discord_name AS black_discord_name, bd.discord_avatar AS black_discord_avatar,
+              br.tier_rank AS black_tier_rank, bt.name AS black_tier_name,
+              wd.discord_name AS white_discord_name, wd.discord_avatar AS white_discord_avatar,
+              wr.tier_rank AS white_tier_rank, wt.name AS white_tier_name,
+              (v.gold_id IS NOT NULL AND v.ranked = 1) AS fgc,
+              hp.total AS house_points
+            FROM (
+              SELECT 'OGS' AS platform, game.gold_id, game.id AS ogs_id, game.date, game.result,
+                game.black_name, game.black_rank, game.white_name, game.white_rank,
+                b.discord_id AS black_discord_id, w.discord_id AS white_discord_id
+              FROM ogs_games AS game
+              LEFT JOIN ogs_user_info AS b ON game.black_id = b.ogs_id
+              LEFT JOIN ogs_user_info AS w ON game.white_id = w.ogs_id
+              WHERE game.result != 'unfinished' AND (b.discord_id = :discordId OR w.discord_id = :discordId)
+              UNION ALL
+              SELECT 'KGS' AS platform, game.gold_id, NULL AS ogs_id, game.date, game.result,
+                game.black_id AS black_name, game.black_rank, game.white_id AS white_name, game.white_rank,
+                b.discord_id AS black_discord_id, w.discord_id AS white_discord_id
+              FROM kgs_games AS game
+              LEFT JOIN kgs_user_info AS b ON game.black_id = b.kgs_id
+              LEFT JOIN kgs_user_info AS w ON game.white_id = w.kgs_id
+              WHERE game.result != 'unfinished' AND (b.discord_id = :discordId OR w.discord_id = :discordId)
+              UNION ALL
+              SELECT 'FOX' AS platform, game.gold_id, NULL AS ogs_id, game.date, game.result,
+                game.black_name, game.black_rank, game.white_name, game.white_rank,
+                b.discord_id AS black_discord_id, w.discord_id AS white_discord_id
+              FROM fox_games AS game
+              LEFT JOIN fox_user_info AS b ON game.black_id = b.fox_id
+              LEFT JOIN fox_user_info AS w ON game.white_id = w.fox_id
+              WHERE game.result != 'unfinished' AND (b.discord_id = :discordId OR w.discord_id = :discordId)
+            ) AS g
+            LEFT JOIN discord_user_info AS bd ON bd.discord_id = g.black_discord_id
+            LEFT JOIN gold_ratings AS br ON br.discord_id = g.black_discord_id
+            LEFT JOIN gold_tiers AS bt ON bt.`rank` = br.tier_rank
+            LEFT JOIN discord_user_info AS wd ON wd.discord_id = g.white_discord_id
+            LEFT JOIN gold_ratings AS wr ON wr.discord_id = g.white_discord_id
+            LEFT JOIN gold_tiers AS wt ON wt.`rank` = wr.tier_rank
+            LEFT JOIN fgc_validity_games AS v ON v.gold_id = g.gold_id
+            LEFT JOIN house_points AS hp ON hp.gold_id = g.gold_id AND hp.discord_id = :discordId
+            ORDER BY g.date DESC
+        """.trimIndent()
+        connection
+            .query(query)
+            .throwOnMappingFailure(false)
+            .addParameter("discordId", discordId)
+            .executeAndFetch(ApiDbPlayerGame::class.java)
+            ?.map { it.toApiPlayerGame(discordId, ogsWebsiteUrl) }
             ?: listOf()
     }
 

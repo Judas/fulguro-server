@@ -143,11 +143,28 @@ class Api(
      * which is computed in Kotlin and cannot be handed to a view, and keeping it out means no view to alter on the
      * production server.
      */
+    /**
+     * Badges every member opponent of [games] with the house they are in, the way [getPlayers] badges the list: one
+     * batch for the memberships, and the houses read only when someone is in one. A membership naming a house that does
+     * not exist yields no crest rather than failing the profile.
+     */
+    private fun withOpponentCrests(games: List<ApiPlayerGame>): List<ApiPlayerGame> {
+        val memberships = HouseDatabaseAccessor.members(games.mapNotNull { it.opponent.discordId }.distinct())
+        if (memberships.isEmpty()) return games
+
+        val crests = HouseDatabaseAccessor.houses().associate { it.id to ApiHouseCrest.from(it) }
+        return games.map { game ->
+            val crest = memberships[game.opponent.discordId]?.houseId?.let { crests[it] }
+            if (crest == null) game else game.copy(opponent = game.opponent.copy(crest = crest))
+        }
+    }
+
     fun getPlayerProfile(context: Context) = context.handle("getPlayerProfile") {
         val playerId = context.pathParam("id")
         val player = ApiDatabaseAccessor.apiPlayer(playerId)
         player?.let { p ->
             p.games = ApiDatabaseAccessor.apiGamesFor(playerId)
+            p.recentGames = withOpponentCrests(ApiDatabaseAccessor.apiPlayerGamesFor(playerId))
 
             // One clock read for both calendar questions, as everywhere else: a period and a season taken either side of
             // midnight on 1 September would describe a season other than the one the points were summed over.

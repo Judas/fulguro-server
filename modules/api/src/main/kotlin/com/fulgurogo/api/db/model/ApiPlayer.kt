@@ -15,6 +15,11 @@ data class ApiPlayer(
     val goldRankedGames: Int = 0,
     var games: List<ApiGame>? = null,
     /**
+     * Every finished game of the player, GOLD or not, told from their side. Filled by the profile route only, like
+     * [games], which it supersedes: [games] stays for as long as a deployed site still reads it.
+     */
+    var recentGames: List<ApiPlayerGame>? = null,
+    /**
      * The player's house, or null when they are in none. Filled by the profile route only, like [games], and left null on
      * the list — a roster of every player does not need four houses' worth of RP repeated down it.
      *
