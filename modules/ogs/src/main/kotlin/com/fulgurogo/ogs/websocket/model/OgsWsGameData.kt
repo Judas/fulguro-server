@@ -57,7 +57,7 @@ data class OgsWsGameTimeControl(
         "byoyomi", "canadian" -> mainTime >= 1200
         "absolute" -> totalTime >= 2400
         "simple" -> perMove >= 30
-        "fischer" -> initialTime >= 600 && timeIncrement >= 20
+        "fischer" -> initialTime >= 600 && timeIncrement >= 10
         else -> false
     }
 }

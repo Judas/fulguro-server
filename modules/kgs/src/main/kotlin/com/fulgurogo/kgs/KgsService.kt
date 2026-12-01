@@ -219,7 +219,7 @@ class KgsService : StalestFirstService<KgsUserInfo>(0, 60, TAG) {
             val komi = sgf.sgfProperty("KM")?.toFloatOrNull() ?: return@mapNotNull null
 
             // Get time setting from SGF
-            val isLongGame = (sgf.sgfProperty("TM")?.toIntOrNull() ?: 0) > 1200
+            val isLongGame = (sgf.sgfProperty("TM")?.toIntOrNull() ?: 0) >= 1200
 
             // Players
             val whitePlayer = columns[1].select("a").firstOrNull()?.text()?.trim().splitNameRank()

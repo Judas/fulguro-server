@@ -60,7 +60,7 @@ data class OgsApiGame(
             "absolute" -> extractTimeControlParamInt("total_time") >= 2400
             "simple" -> extractTimeControlParamInt("per_move") >= 30
             "fischer" -> extractTimeControlParamInt("initial_time") >= 600
-                    && extractTimeControlParamInt("time_increment") >= 20
+                    && extractTimeControlParamInt("time_increment") >= 10
 
             else -> false
         }
